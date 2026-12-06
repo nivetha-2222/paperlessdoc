@@ -1,0 +1,17 @@
+services:
+  paperlessdoc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paperlessdoc
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATA_DIR=/app/data
+    volumes:
+      - paperlessdoc_data:/app/data
+
+volumes:
+  paperlessdoc_data:
