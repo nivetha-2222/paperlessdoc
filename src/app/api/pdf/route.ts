@@ -9,6 +9,8 @@ import { customerRepository } from '@/lib/repositories/customer.repository';
 import { assetRepository } from '@/lib/repositories/asset.repository';
 import React from 'react';
 
+export const maxDuration = 30;
+
 export async function POST(req: NextRequest) {
   try {
     const data = await req.json();

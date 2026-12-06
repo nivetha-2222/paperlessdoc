@@ -1,50 +1,45 @@
-# Moving & Deploying Paperlessdoc
+# Deploying Paperlessdoc
 
-Paperlessdoc stores all invoices, customers, services, company settings, and signature/seal assets as JSON files in `DATA_DIR` (defaults to `./data`). Because it uses filesystem persistence, deploy it on a **Docker / persistent-volume host** rather than a read-only serverless host.
-
----
-
-## 1. Push the Code to GitHub
-
-1. Create a new **empty** repository on GitHub (do not initialize it with a README or `.gitignore`).
-2. Link your local repository and push:
-   ```bash
-   git remote add origin https://github.com/<your-username>/<your-repo>.git
-   git push -u origin main
-   ```
-
-> **Note:** Your local `data/` directory is excluded via `.gitignore` so private company, bank, and customer records are never pushed to GitHub.
+Paperlessdoc supports **two storage modes automatically**:
+- **Cloud Database Mode (`DATABASE_URL` or `POSTGRES_URL` set):** Stores all records in PostgreSQL (auto-creates the `documents` table on first request—no manual migrations needed). Ideal for **100% free serverless hosting on Vercel**.
+- **Local File Mode (default when no DB env var is set):** Stores JSON files in `DATA_DIR` (defaults to `./data`). Ideal for local development or Docker with a persistent volume.
 
 ---
 
-## 2. Deploy Options
+## Option 1: 100% Free Deployment — Vercel + Neon Postgres (Recommended)
 
-### Option A: Railway (with Persistent Volume)
-1. Create a new project in Railway and select **Deploy from GitHub repo**.
-2. Railway will automatically detect the `Dockerfile`.
-3. Open the service **Settings / Volumes** and attach a persistent volume mounted at:
-   ```
-   /app/data
-   ```
-4. Set environment variable (already defaulted in `Dockerfile`):
-   ```
-   DATA_DIR=/app/data
-   ```
-5. Generate a public domain under **Settings → Networking**.
+Both **Vercel (Hobby)** and **Neon (Free Tier)** have free plans that require no credit card.
 
-### Option B: Render (Docker + Persistent Disk)
-1. Create a new **Web Service** on Render connected to your GitHub repo.
-2. Choose **Docker** as the runtime.
-3. Under **Disks**, add a persistent disk mounted at `/app/data`.
-4. Deploy and open the generated `.onrender.com` URL.
+### Step 1: Import Project on Vercel
+1. Go to [vercel.com](https://vercel.com) and sign in with **GitHub**.
+2. Click **Add New → Project** and import **`nivetha-2222/paperlessdoc`**.
+3. Click **Deploy** (your first deploy succeeds right away; next you'll attach the free database so saves persist).
 
-### Option C: VPS / Local Server with Docker Compose
-On any Linux/Windows server with Docker installed:
+### Step 2: Attach Free Neon Postgres Database
+1. Inside your Vercel project dashboard, open the **Storage** tab (or **Marketplace**).
+2. Click **Create Database** → choose **Neon** (Serverless Postgres, **Free** plan).
+3. Connect it to your `paperlessdoc` project. Vercel automatically sets `DATABASE_URL` / `POSTGRES_URL` in your project's Environment Variables.
+4. Go to **Deployments** → open the latest deployment menu (`⋯`) → **Redeploy** so the running app picks up the new `DATABASE_URL` environment variable.
+
+### Step 3: Verify
+Open your `.vercel.app` URL:
+- Save your company details in **Settings** (`/settings`) — the `documents` table is created automatically on the first request.
+- Create/upload a signature or seal in **Assets** (`/assets`).
+- Create an invoice (`/invoices/new`) and click **Download PDF**.
+
+---
+
+## Option 2: Free Docker / Render Web Service (with External Free Postgres)
+If you deploy the `Dockerfile` on **Render**'s free tier (or **Hugging Face Spaces** Docker SDK), add a `DATABASE_URL` environment variable pointing to a free **Neon** or **Supabase** Postgres database so data is preserved across container restarts.
+
+---
+
+## Option 3: VPS / Self-Hosted Docker (Local JSON Files)
+On any Linux or Windows server with Docker installed:
 ```bash
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/nivetha-2222/paperlessdoc.git
+cd paperlessdoc
 docker compose up -d --build
 ```
-- The app runs on `http://localhost:3000`.
-- Data persists in the `paperlessdoc_data` Docker volume (or replace `paperlessdoc_data:/app/data` with `./data:/app/data` in `docker-compose.yml` to store files directly in a host folder).
-- For public HTTPS access on a VPS, place Nginx or Caddy in front as a reverse proxy to port `3000`.
+- Runs on `http://localhost:3000`.
+- Data persists locally in the `paperlessdoc_data` Docker volume (`/app/data`).
